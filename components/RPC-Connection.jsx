@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { ApiPromise, WsProvider } from "@polkadot/api";
 import { HumanReadable, Precise, BlocksToDays, ErasToDays, Percentage, PermillToPercent, ArrayLength } from "./utilities/filters";
+import { getApi, getRpcEndpoint } from "./utilities/api";
 
 /*
 This component connects to the Polkadot/Kusama APIs and renders the response data.
@@ -9,12 +9,6 @@ It can be used in Docusaurus markdown by adding the following lines anywhere wit
 import RPC from "./../../components/RPC-Connection";
 <RPC network="polkadot" path="query.staking.validatorCount" defaultValue="150"/>
 */
-
-const Polkadot = "polkadot";
-const Kusama = "kusama";
-const Statemine = "statemine";
-const Statemint = "statemint";
-const KusamaPeople = "kusama-people";
 
 function RPC({ network, path, defaultValue, filter = undefined }) {
 	const [returnValue, setReturnValue] = useState('');
@@ -30,26 +24,7 @@ function RPC({ network, path, defaultValue, filter = undefined }) {
 		}
 
 		// Set socket connection
-		let wsUrl = undefined;
-		switch (network) {
-			case Polkadot:
-				wsUrl = "wss://rpc.polkadot.io";
-				break;
-			case Kusama:
-				wsUrl = "wss://kusama-rpc.polkadot.io/";
-				break;
-			case Statemine:
-				wsUrl = "wss://kusama-asset-hub-rpc.polkadot.io/";
-				break;
-			case Statemint:
-				wsUrl = "wss://polkadot-asset-hub-rpc.polkadot.io/";
-				break;
-			case KusamaPeople:
-				wsUrl = "wss://kusama-people-rpc.polkadot.io";
-				break;
-			default:
-				console.log(`Unknown network provided, ${network}`);
-		}
+		const wsUrl = getRpcEndpoint(network);
 
 		// Apply default value if network is not recognized
 		if (wsUrl === undefined) {
@@ -82,49 +57,35 @@ function RPC({ network, path, defaultValue, filter = undefined }) {
 
 // Fetch chain data
 async function syncData(network, path, setReturnValue) {
-	let wsUrl = undefined;
 	let chainValue = undefined;
-
-	switch (network) {
-		case "polkadot":
-			wsUrl = "wss://rpc.polkadot.io";
-			break;
-		case "kusama":
-			wsUrl = "wss://kusama-rpc.polkadot.io/";
-			break;
-		case "statemine":
-			wsUrl = "wss://statemine-rpc.polkadot.io/";
-			break;
-		case "statemint":
-			wsUrl = "wss://statemint-rpc.polkadot.io/";
-			break;
-		default:
-			console.log("Unknown socket url provided, no connection made.");
-	}
+	const wsUrl = getRpcEndpoint(network);
 
 	// If no valid socket url is provided
 	if (wsUrl === undefined) {
 		return;
 	} else {
 		// Connect
-		const wsProvider = new WsProvider(wsUrl);
-		let api = await ApiPromise.create({ provider: wsProvider });
+		const api = await getApi(network);
+		if (!api) {
+			return;
+		}
+		let value = api;
 
 		// Build API call
 		const pathParameters = path.split(".");
 		pathParameters.forEach(param => {
-			if (param in api) {
-				api = api[param];
+			if (param in value) {
+				value = value[param];
 			}
 		});
 
 		// Process constants and queries based on parameters prefix
 		switch (pathParameters[0]) {
 			case "consts":
-				chainValue = api.toString();
+				chainValue = value.toString();
 				break;
 			case "query":
-				chainValue = await api();
+				chainValue = await value();
 				chainValue = chainValue.toString();
 				break;
 			default:

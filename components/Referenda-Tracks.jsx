@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import React from "react";
-import { ApiPromise, WsProvider } from "@polkadot/api";
+import { getApi } from "./utilities/api";
 
 function Tracks({ network, defaultValue }) {
   const [returnValue, setReturnValue] = useState('');
@@ -24,8 +24,7 @@ function Tracks({ network, defaultValue }) {
 }
 
 async function GetTracks(network, wsUrl, setReturnValue) {
-  const wsProvider = new WsProvider(wsUrl);
-  const api = await ApiPromise.create({ provider: wsProvider })
+  const api = await getApi(network);
 
   // If unknown network is provided
   if (network !== "polkadot" && network !== "kusama") {
