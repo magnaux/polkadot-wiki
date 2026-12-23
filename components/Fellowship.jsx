@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import React from "react";
-import { ApiPromise, WsProvider } from "@polkadot/api";
+import { getApi } from "./utilities/api";
 
 function Fellowship({ network, defaultValue }) {
   const [returnValue, setReturnValue] = useState('');
@@ -25,8 +25,7 @@ function Fellowship({ network, defaultValue }) {
 }
 
 async function GetFellows(network, wsUrl, setReturnValue) {
-  const wsProvider = new WsProvider(wsUrl);
-  const api = await ApiPromise.create({ provider: wsProvider })
+  const api = await getApi(network);
 
   let chain = "";
   let explorerUrl = "";

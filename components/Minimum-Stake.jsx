@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import React from "react";
-import { ApiPromise, WsProvider } from "@polkadot/api";
 import { HumanReadable } from "./utilities/filters";
+import { getApi } from "./utilities/api";
 
 function MinimumStake({ network, defaultValue }) {
   const [returnValue, setReturnValue] = useState('');
@@ -23,8 +23,7 @@ function MinimumStake({ network, defaultValue }) {
 }
 
 async function CalcValidatorMinStake(network, wsUrl, setReturnValue) {
-  const wsProvider = new WsProvider(wsUrl);
-  const api = await ApiPromise.create({ provider: wsProvider })
+  const api = await getApi(network);
 
   const [currentValidators, currentEra] = await Promise.all([
     api.query.session.validators(),
