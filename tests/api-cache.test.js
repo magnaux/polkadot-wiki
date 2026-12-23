@@ -28,3 +28,14 @@ test("reuses one API promise for repeated requests on the same network", async (
   expect(WsProvider).toHaveBeenCalledTimes(1);
   expect(ApiPromise.create).toHaveBeenCalledTimes(1);
 });
+
+test("clears a failed API promise so a later request can retry", async () => {
+  ApiPromise.create
+    .mockRejectedValueOnce(new Error("connection failed"))
+    .mockResolvedValueOnce({ isApi: true });
+
+  await expect(getApi("kusama")).rejects.toThrow("connection failed");
+  await expect(getApi("kusama")).resolves.toEqual({ isApi: true });
+  expect(WsProvider).toHaveBeenCalledTimes(2);
+  expect(ApiPromise.create).toHaveBeenCalledTimes(2);
+});
